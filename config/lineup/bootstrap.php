@@ -32,8 +32,6 @@ $GLOBALS['config'] = require $configFile;
 // (SITE_ROOT, not APP_ROOT: here APP_ROOT points at apps/lineup.)
 define('DB_HOSTED_FILE', SITE_ROOT . '/db/db_hosted.php');
 
-print(DB_HOSTED_FILE);
-
 if (!file_exists(DB_HOSTED_FILE)) {
     die('Configuration error: credentials file not found at expected path.');
 }
@@ -50,13 +48,13 @@ if (!empty($GLOBALS['config']['debug'])) {
 // [BOOT-5] Shared code -------------------------------------------------------
 // Credentials are already loaded above, so db.php can use them immediately.
 require_once CONFIG_DIR . '/helpers.php';
-require_once CONFIG_DIR . '/db.php';
+//require_once CONFIG_DIR . '/db.php';
 require_once CONFIG_DIR . '/selector_repo.php';
 
 // modules/registry.php: use whichever location it actually lives in
 $registryCandidates = [
     CONFIG_DIR . '/modules/registry.php',          // moved with the config files
-    APP_ROOT   . '/app/modules/registry.php',      // still inside the website project
+    //APP_ROOT   . '/app/modules/registry.php',      // still inside the website project
 ];
 foreach ($registryCandidates as $registryFile) {
     if (is_file($registryFile)) {
