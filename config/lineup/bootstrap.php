@@ -5,8 +5,10 @@
  * PURPOSE:  Single entry for startup. Every page in apps/lineup/public does
  *           ONE thing first:
  *               require_once dirname(__DIR__, 3) . '/config/lineup/bootstrap.php';
- * DOES:     [BOOT-1] defines paths  [BOOT-2] loads config
- *           [BOOT-3] loads database credentials  [BOOT-4] sets error mode
+ * DOES:     [BOOT-1] defines paths
+ *           [BOOT-2] loads the shared credentials file (putenv values)
+ *           [BOOT-3] loads config (reads those values via getenv)
+ *           [BOOT-4] sets error mode
  *           [BOOT-5] loads shared code
  * =============================================================================
  */
@@ -19,23 +21,53 @@ define('SITE_ROOT',  dirname(__DIR__, 2));                        // .../crovenl
 define('APP_ROOT',   SITE_ROOT . '/apps/lineup');                 // website project folder
 define('TPL_DIR',    APP_ROOT . '/templates');
 
-// [BOOT-2] Config ------------------------------------------------------------
+// [BOOT-2] Shared credentials file -------------------------------------------
+// ONE file holds every secret (DB, OneDrive, B2). Edit the candidate list below
+// if your file lives somewhere else. The first one that exists is used.
+// Optional: set the CREDENTIALS_FILE environment variable to override.
+$credentialCandidates = array_filter([
+    getenv('CREDENTIALS_FILE') ?: null,
+    dirname(SITE_ROOT) . '/db_credentials.php',   // one level above the site folder
+    '/home/ngrinsell/db_credentials.php',         // absolute home path
+]);
+
+$credentialsFile = null;
+foreach ($credentialCandidates as $candidate) {
+    if (is_file($candidate)) {
+        $credentialsFile = $candidate;
+        break;
+    }
+}
+
+if ($credentialsFile === null) {
+    http_response_code(500);
+    exit('Configuration error: credentials file not found at expected path.');
+}
+
+define('DB_CREDENTIALS_FILE', $credentialsFile);
+require_once DB_CREDENTIALS_FILE;
+unset($credentialCandidates, $credentialsFile, $candidate);
+
+// [BOOT-3] Config ------------------------------------------------------------
+// lineup_config.php reads the values set above with getenv().
 $configFile = CONFIG_DIR . '/lineup_config.php';
 if (!is_file($configFile)) {
     http_response_code(500);
     exit('Missing lineup_config.php in config/lineup.');
 }
 $GLOBALS['config'] = require $configFile;
+unset($configFile);
 
-// [BOOT-3] Database credentials ----------------------------------------------
-// Same credentials file the main site bootstrap uses: <SITE_ROOT>/db/db_hosted.php
-// (SITE_ROOT, not APP_ROOT: here APP_ROOT points at apps/lineup.)
-define('DB_HOSTED_FILE', SITE_ROOT . '/db/db_hosted.php');
-
-if (!file_exists(DB_HOSTED_FILE)) {
-    die('Configuration error: credentials file not found at expected path.');
+// Fail early with a clear message if the credentials file did not supply values
+// (for example when putenv() is disabled on the host).
+foreach (['name', 'user', 'pass'] as $requiredKey) {
+    $value = $GLOBALS['config']['db'][$requiredKey] ?? '';
+    if ($value === '' || $value === false) {
+        http_response_code(500);
+        exit('Configuration error: database settings missing. Check the credentials file and that putenv() is enabled.');
+    }
 }
-require_once DB_HOSTED_FILE;
+unset($requiredKey, $value);
 
 // [BOOT-4] Error mode --------------------------------------------------------
 if (!empty($GLOBALS['config']['debug'])) {
@@ -46,9 +78,9 @@ if (!empty($GLOBALS['config']['debug'])) {
 }
 
 // [BOOT-5] Shared code -------------------------------------------------------
-// Credentials are already loaded above, so db.php can use them immediately.
+// Config and credentials are already loaded, so db.php can use them immediately.
 require_once CONFIG_DIR . '/helpers.php';
-// require_once CONFIG_DIR . '/db.php';
+require_once CONFIG_DIR . '/db.php';
 require_once CONFIG_DIR . '/selector_repo.php';
 
 // modules/registry.php: use whichever location it actually lives in
