@@ -32,6 +32,8 @@ $GLOBALS['config'] = require $configFile;
 // (SITE_ROOT, not APP_ROOT: here APP_ROOT points at apps/lineup.)
 define('DB_HOSTED_FILE', SITE_ROOT . '/db/db_hosted.php');
 
+print(DB_HOSTED_FILE);
+
 if (!file_exists(DB_HOSTED_FILE)) {
     die('Configuration error: credentials file not found at expected path.');
 }
