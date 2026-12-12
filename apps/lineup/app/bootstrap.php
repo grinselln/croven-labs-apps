@@ -16,7 +16,7 @@ define('APP_DIR',  APP_ROOT . '/app');
 define('TPL_DIR',  APP_ROOT . '/templates');
 
 // [BOOT-2] Config ------------------------------------------------------------
-$configFile = APP_DIR . '/config.php';
+$configFile = APP_DIR . '/lineup_config.php';
 if (!is_file($configFile)) {
     http_response_code(500);
     exit('Missing app/config.php. Copy app/config.sample.php to app/config.php.');
