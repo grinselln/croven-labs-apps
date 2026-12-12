@@ -9,7 +9,7 @@
  * =============================================================================
  */
 
-require __DIR__ . '/../../app/bootstrap.php';
+require_once dirname(__DIR__, 4) . '/config/lineup/bootstrap.php';
 
 // Keep PHP notices/warnings out of the response body so JSON stays valid.
 ini_set('display_errors', '0');
