@@ -1,11 +1,11 @@
 <?php
 /**
  * =============================================================================
- * FILE:     app/modules/registry.php
+ * FILE:     apps/lineup/app/modules/registry.php
  * PURPOSE:  Trusted list of modules available to the page and footer menu.
  *
  * HOW TO ADD A MODULE
- *   1. Add the PHP file inside app/modules/.
+ *   1. Add the PHP file inside apps/lineup/app/modules/ (this folder).
  *   2. Add its id, title, and filename to modules_list() below.
  *
  * Only entries in this registry can be loaded through the module endpoint.
@@ -52,7 +52,9 @@ function module_render(array $module, ?array $selected): void
     echo '<h2 class="module__title">' . e($module['title']) . '</h2>';
     echo '<div class="module__body">';
     try {
-        require APP_DIR . '/modules/' . $file;
+        // Modules live beside this file, so __DIR__ is always correct,
+        // regardless of where APP_DIR points.
+        require __DIR__ . '/' . $file;
     } catch (Throwable $err) {
         echo '<p class="notice notice--error">This module could not load.</p>';
         if (cfg('debug')) {
