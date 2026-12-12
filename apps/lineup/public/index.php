@@ -9,7 +9,7 @@
 
 // [PAGE-1] Boot --------------------------------------------------------------
 // require __DIR__ . '/../app/bootstrap.php';
-require_once dirname(__DIR__, 3) . '/config/lineup_config.php';
+require_once dirname(__DIR__, 3) . '/config/lineup/lineup_config.php';
 
 // [PAGE-2] Load selector data ------------------------------------------------
 $items   = [];
