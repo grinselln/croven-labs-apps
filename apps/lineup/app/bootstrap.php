@@ -1,9 +1,10 @@
 <?php
 /**
  * =============================================================================
- * FILE:     app/bootstrap.php
- * PURPOSE:  Single entry for startup. Every page does ONE thing first:
- *               require __DIR__ . '/../app/bootstrap.php';
+ * FILE:     config/lineup/bootstrap.php
+ * PURPOSE:  Single entry for startup. Every page in apps/lineup/public does
+ *           ONE thing first:
+ *               require_once dirname(__DIR__, 3) . '/config/lineup/bootstrap.php';
  * DOES:     [BOOT-1] defines paths  [BOOT-2] loads config
  *           [BOOT-3] sets error mode  [BOOT-4] loads shared code
  * =============================================================================
@@ -11,15 +12,17 @@
 declare(strict_types=1);
 
 // [BOOT-1] Paths -------------------------------------------------------------
-define('APP_ROOT', dirname(__DIR__));          // project folder (above /public)
-define('APP_DIR',  APP_ROOT . '/app');
-define('TPL_DIR',  APP_ROOT . '/templates');
+define('CONFIG_DIR', __DIR__);                                    // .../crovenlabs.com/config/lineup
+define('APP_DIR',    CONFIG_DIR);                                 // kept for backward compatibility
+define('SITE_ROOT',  dirname(__DIR__, 2));                        // .../crovenlabs.com
+define('APP_ROOT',   SITE_ROOT . '/apps/lineup');                 // website project folder
+define('TPL_DIR',    APP_ROOT . '/templates');
 
 // [BOOT-2] Config ------------------------------------------------------------
-$configFile = APP_DIR . '/lineup_config.php';
+$configFile = CONFIG_DIR . '/lineup_config.php';
 if (!is_file($configFile)) {
     http_response_code(500);
-    exit('Missing app/config.php. Copy app/config.sample.php to app/config.php.');
+    exit('Missing lineup_config.php in config/lineup.');
 }
 $GLOBALS['config'] = require $configFile;
 
@@ -32,7 +35,19 @@ if (!empty($GLOBALS['config']['debug'])) {
 }
 
 // [BOOT-4] Shared code -------------------------------------------------------
-require_once APP_DIR . '/helpers.php';
-require_once APP_DIR . '/db.php';
-require_once APP_DIR . '/selector_repo.php';
-require_once APP_DIR . '/modules/registry.php';
+require_once CONFIG_DIR . '/helpers.php';
+require_once CONFIG_DIR . '/db.php';
+require_once CONFIG_DIR . '/selector_repo.php';
+
+// modules/registry.php: use whichever location it actually lives in
+$registryCandidates = [
+    CONFIG_DIR . '/modules/registry.php',          // moved with the config files
+    APP_ROOT   . '/app/modules/registry.php',      // still inside the website project
+];
+foreach ($registryCandidates as $registryFile) {
+    if (is_file($registryFile)) {
+        require_once $registryFile;
+        break;
+    }
+}
+unset($registryCandidates, $registryFile);
