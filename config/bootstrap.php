@@ -1,6 +1,9 @@
 <?php
 if (session_status() === PHP_SESSION_NONE) {
+<<<<<<< Updated upstream
     session_save_path('/home/ngrinsell/tmp/sessions');
+=======
+>>>>>>> Stashed changes
     session_start();
 }
 
