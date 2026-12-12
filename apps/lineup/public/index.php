@@ -9,7 +9,7 @@
 
 // [PAGE-1] Boot --------------------------------------------------------------
 // require __DIR__ . '/../app/bootstrap.php';
-require_once dirname(__DIR__, 3) . '/config/bootstrap.php';
+require_once dirname(__DIR__, 4) . '/config/bootstrap.php';
 
 // [PAGE-2] Load selector data ------------------------------------------------
 $items   = [];
