@@ -1,5 +1,6 @@
 <?php
 // ─── admin_api.php — Admin CRUD API ──────────────────────────────────
+define('APP_NAME', 'events');
 require_once dirname(__DIR__, 3) . '/config/bootstrap.php';
 require_once __DIR__ . '/auth.php';
 
