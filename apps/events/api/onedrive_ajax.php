@@ -11,7 +11,7 @@ session_start();
 define('DEV_MODE', true); // TODO: remove before production
 
 define('APP_NAME', 'events');
-require_once dirname(__DIR__, 3) . '/config/bootstrap.php';
+require_once dirname(__DIR__, 4) . '/config/bootstrap.php';
 require_once dirname(__DIR__) . '/onedrive_helper.php'; // was __DIR__ (wrong folder)
 
 header('Content-Type: application/json');
