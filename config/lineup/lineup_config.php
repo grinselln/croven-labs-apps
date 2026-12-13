@@ -11,6 +11,7 @@ return [
     // [CFG-APP] General
     'app_name' => 'Event Lineups',
     'debug'    => true,      // true = show PHP errors. Set false on a live server.
+    'load' => ['helpers.php', 'db.php', 'selector_repo.php'],
 
     // [CFG-DB] MariaDB connection
     'db' => [
