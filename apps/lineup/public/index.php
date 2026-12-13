@@ -8,7 +8,8 @@
  */
 
 // [PAGE-1] Boot -----------------------------------------------------
-require dirname(__DIR__, 3) . '/config/lineup/bootstrap.php';
+define('APP_NAME', 'lineup');
+require_once dirname(__DIR__, 3) . '/config/bootstrap.php';
 
 // [PAGE-2] Load selector data ------------------------------------------------
 $items   = [];
