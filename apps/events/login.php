@@ -1,70 +1,61 @@
 <?php
 // ─── login.php ────────────────────────────────────────────────────────
+// Session is started by config/bootstrap.php (events is in 'session_apps').
 define('APP_NAME', 'events');
 require_once dirname(__DIR__, 2) . '/config/bootstrap.php';
 
+/** Only allow simple relative redirects inside this app. */
+function safe_redirect_target(string $target): string
+{
+    $target = trim($target);
+    if ($target === ''
+        || str_contains($target, '//')
+        || str_contains($target, '\\')
+        || str_contains($target, ':')
+        || preg_match('/[\x00-\x1F]/', $target)
+        || $target[0] === '/') {
+        return 'index.php';
+    }
+    return $target;
+}
+
+$redirect = safe_redirect_target((string) ($_GET['redirect'] ?? 'index.php'));
+
 // Already logged in → go home
 if (!empty($_SESSION['auth_user_id'])) {
-    header('Location: index.php');
+    header('Location: ' . $redirect);
     exit;
 }
 
-$error    = '';
-$redirect = $_GET['redirect'] ?? 'index.php';
+$error = '';
 
 // ─── Handle POST ─────────────────────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $username = trim($_POST['username'] ?? '');
-    $password = $_POST['password'] ?? '';
+    $username = trim((string) ($_POST['username'] ?? ''));
+    $password = (string) ($_POST['password'] ?? '');
 
     if ($username === '' || $password === '') {
         $error = 'Please enter your username and password.';
     } else {
         try {
-            $stmt = $pdo->prepare("SELECT id, name, password_hash FROM users WHERE name = ? LIMIT 1");
-            $stmt->execute([$username]);
-            $user = $stmt->fetch();
+            $user = auth_find_user_by_name($username);
 
             if ($user && password_verify($password, $user['password_hash'])) {
-
-                // ── DEBUG: snapshot session state before regenerate ──────
-                error_log('[LOGIN] before regen — session_id=' . session_id()
-                    . ' status=' . session_status()
-                    . ' save_path=' . session_save_path()
-                    . ' save_path_writable=' . var_export(is_writable(session_save_path()), true));
-
                 // Regenerate session ID on login to prevent fixation
-                $regenOk = session_regenerate_id(true);
-
-                // ── DEBUG: confirm regenerate result + new id ────────────
-                error_log('[LOGIN] regen returned=' . var_export($regenOk, true)
-                    . ' new_session_id=' . session_id());
+                session_regenerate_id(true);
 
                 $_SESSION['auth_user_id']   = $user['id'];
                 $_SESSION['auth_user_name'] = $user['name'];
                 $_SESSION['nav_user']       = $user['name'];
 
-                // ── DEBUG: confirm $_SESSION actually holds the data ─────
-                error_log('[LOGIN] session after write: ' . print_r($_SESSION, true));
-
-                $dest = filter_var($redirect, FILTER_SANITIZE_URL);
-                // Only allow relative redirects
-                if (!$dest || strpos($dest, '//') !== false || strpos($dest, 'http') === 0) {
-                    $dest = 'index.php';
-                }
-
-                // ── DEBUG: confirm headers haven't already been sent ─────
-                if (headers_sent($hsFile, $hsLine)) {
-                    error_log("[LOGIN] WARNING: headers already sent before redirect, output started in $hsFile:$hsLine");
-                }
-
-                header('Location: ' . $dest);
+                header('Location: ' . $redirect);
                 exit;
-            } else {
-                // Generic message — don't reveal whether username exists
-                $error = 'Invalid username or password.';
             }
+
+            // Generic message: don't reveal whether the username exists
+            $error = 'Invalid username or password.';
         } catch (PDOException $e) {
+            error_log('[login] DB error: ' . $e->getMessage());
             $error = 'A database error occurred. Please try again.';
         }
     }
@@ -93,7 +84,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <div class="login-card-title">Welcome back</div>
 
     <?php if ($error !== ''): ?>
-      <div class="login-error"><?= htmlspecialchars($error) ?></div>
+      <div class="login-error"><?= e($error) ?></div>
     <?php endif; ?>
 
     <form method="POST" action="login.php<?= $redirect !== 'index.php' ? '?redirect=' . urlencode($redirect) : '' ?>">
@@ -101,7 +92,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="login-field">
           <label for="username">Username</label>
           <input type="text" id="username" name="username"
-                 value="<?= htmlspecialchars($_POST['username'] ?? '') ?>"
+                 value="<?= e($_POST['username'] ?? '') ?>"
                  placeholder="Your name" autofocus autocomplete="username" required>
         </div>
         <div class="login-field">

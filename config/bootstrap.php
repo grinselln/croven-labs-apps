@@ -12,10 +12,15 @@
  *   It calls putenv() for each setting; this file reads them with getenv()
  *   and builds $GLOBALS['config']. There is NO <app>_config.php any more.
  *
- * HOW A PAGE USES IT (first two lines of every page in apps/<app>/public/):
+ * HOW A PAGE USES IT:
  *
- *     define('APP_NAME', 'lineup');      // <-- the only thing that changes per app
+ *   Page in apps/<app>/public/   (3 levels below SITE_ROOT):
+ *     define('APP_NAME', 'lineup');
  *     require_once dirname(__DIR__, 3) . '/config/bootstrap.php';
+ *
+ *   Page directly in apps/<app>/ (2 levels below SITE_ROOT), e.g. events:
+ *     define('APP_NAME', 'events');
+ *     require_once dirname(__DIR__, 2) . '/config/bootstrap.php';
  *
  * SERVER MAP:
  *
@@ -27,10 +32,13 @@
  *                   bootstrap.php                    <- THIS FILE (shared)
  *                   lineup/                          <- CONFIG_DIR when APP_NAME = lineup
  *                       helpers.php, db.php, selector_repo.php, ...  <- [BOOT-6]
- *                       modules/registry.php         <- optional                  [BOOT-6]
+ *                       modules/registry.php         <- only for apps in 'registry_apps'
+ *                   events/                          <- CONFIG_DIR when APP_NAME = events
+ *                       helpers.php, db.php, auth_repo.php           <- [BOOT-6]
  *               apps/
  *                   lineup/                          <- APP_ROOT
  *                       public/  templates/  app/modules/registry.php
+ *                   events/
  *
  * ENVIRONMENT VARIABLES READ (set with putenv() in db_credentials.php):
  *
@@ -69,13 +77,14 @@
  *   [BOOT-3] Credentials      locate + load the shared secrets file
  *   [BOOT-4] Config           build $GLOBALS['config'] from getenv(), validate
  *   [BOOT-5] Error mode       debug on/off
- *   [BOOT-6] App code         files from the load list, then optional registry
+ *   [BOOT-6] App code         session (opt-in), load list files, optional registry
  *
  * ADDING A NEW APP:
- *   1. Create  apps/<newapp>/public/  and  config/<newapp>/  (with its code files)
+ *   1. Create  apps/<newapp>/  and  config/<newapp>/  (with its code files)
  *   2. Start each page with:  define('APP_NAME', '<newapp>');  + the require above
- *   3. Optionally add a 'load' entry for it in [BOOT-0] 'app_load'.
- *   No other edits to this file are needed.
+ *      (use dirname(__DIR__, 3) from public/, dirname(__DIR__, 2) from the app root)
+ *   3. Optionally add an 'app_load' entry for it in [BOOT-0].
+ *   4. If it uses modules/registry.php, add its name to 'registry_apps' in [BOOT-0].
  * =============================================================================
  */
 declare(strict_types=1);
@@ -103,7 +112,16 @@ $bootSettings = [
     // Per-app load lists. Overrides 'default_load' for that app.
     'app_load'             => [
         'lineup' => ['helpers.php', 'db.php', 'selector_repo.php'],
+        'events' => ['helpers.php', 'db.php', 'auth_repo.php'],
     ],
+
+    // Apps that use modules/registry.php. All other apps skip the lookup
+    // entirely (no file search, no log line).
+    'registry_apps'        => ['lineup'],
+
+    // Apps that need PHP sessions (login). The bootstrap starts the session
+    // for these, so their pages must NOT call session_start() themselves.
+    'session_apps'         => ['events'],
 ];
 
 // =============================================================================
@@ -254,6 +272,23 @@ if ($GLOBALS['config']['debug']) {
 // =============================================================================
 // [BOOT-6] APP CODE  -- config and credentials are already loaded
 // =============================================================================
+// Sessions are opt-in per app ('session_apps' in [BOOT-0]).
+if (in_array(APP_NAME, $bootSettings['session_apps'], true)
+    && session_status() === PHP_SESSION_NONE) {
+    $bootHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    session_name(APP_NAME . '_sid');        // separate cookie per app
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path'     => '/',
+        'secure'   => $bootHttps,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    session_start();
+    unset($bootHttps);
+}
+
 // Names are relative to config/<app>/ and may include subfolders. Order matters.
 foreach ($GLOBALS['config']['load'] as $loadFile) {
     if (!is_string($loadFile)
@@ -271,22 +306,25 @@ foreach ($GLOBALS['config']['load'] as $loadFile) {
     require_once $loadPath;
 }
 
-// modules/registry.php is optional and may live in either place; first match wins.
-$registryCandidates = [
-    CONFIG_DIR . '/modules/registry.php',       // moved with the config files
-    APP_ROOT   . '/app/modules/registry.php',   // still inside the app project
-];
-$registryLoaded = false;
-foreach ($registryCandidates as $registryFile) {
-    if (is_file($registryFile)) {
-        require_once $registryFile;
-        $registryLoaded = true;
-        break;
+// modules/registry.php is opt-in: only apps listed in 'registry_apps' look for it.
+// It may live in either place; first match wins.
+if (in_array(APP_NAME, $bootSettings['registry_apps'], true)) {
+    $registryCandidates = [
+        CONFIG_DIR . '/modules/registry.php',       // moved with the config files
+        APP_ROOT   . '/app/modules/registry.php',   // still inside the app project
+    ];
+    $registryLoaded = false;
+    foreach ($registryCandidates as $registryFile) {
+        if (is_file($registryFile)) {
+            require_once $registryFile;
+            $registryLoaded = true;
+            break;
+        }
     }
-}
-if (!$registryLoaded) {
-    error_log('[bootstrap:' . APP_NAME . '] modules/registry.php not found in: '
-        . implode(', ', $registryCandidates));
+    if (!$registryLoaded) {
+        error_log('[bootstrap:' . APP_NAME . '] modules/registry.php not found in: '
+            . implode(', ', $registryCandidates));
+    }
 }
 
 // Keep bootstrap-only variables out of page scope.
