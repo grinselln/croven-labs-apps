@@ -1,24 +1,24 @@
 <?php
 /**
  * =============================================================================
- * FILE:     config/lineup/lineup_config.php
- * PURPOSE:  App settings. Contains NO secrets: database values come from the
- *           shared db_credentials.php, which bootstrap.php loads first.
- * USED BY:  config/lineup/bootstrap.php  ($GLOBALS['config'])
+ * FILE:     app/config.sample.php
+ * PURPOSE:  Template for local settings. COPY to app/config.php and edit.
+ * USED BY:  app/bootstrap.php
+ * NOTES:    app/config.php is git-ignored so passwords never get committed.
  * =============================================================================
  */
 return [
     // [CFG-APP] General
     'app_name' => 'Event Lineups',
-    'debug'    => false,     // true = show PHP errors. Keep false on a live server.
+    'debug'    => true,      // true = show PHP errors. Set false on a live server.
 
-    // [CFG-DB] MariaDB connection (values set by db_credentials.php via putenv)
+    // [CFG-DB] MariaDB connection
     'db' => [
-        'host'    => getenv('DB_HOST')    ?: '127.0.0.1',
-        'port'    => (int) (getenv('DB_PORT') ?: 3306),
-        'name'    => getenv('DB_NAME')    ?: '',
-        'user'    => getenv('DB_USER')    ?: '',
-        'pass'    => getenv('DB_PASS')    ?: '',
-        'charset' => getenv('DB_CHARSET') ?: 'utf8mb4',
+        'host'    => '127.0.0.1',
+        'port'    => 3307,
+        'name'    => 'ngrinsell_croven_events',
+        'user'    => 'ngrinsell_steven',
+        'pass'    => '77385-aabca7s-sgng69',
+        'charset' => 'utf8mb4',
     ],
 ];
