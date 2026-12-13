@@ -10,6 +10,7 @@
 
 
 
+define('APP_NAME', 'events');
 require_once dirname(__DIR__, 2) . '/config/bootstrap.php';
 // -------------------------------------------------------
 // Configuration — replace these with your actual values
