@@ -1,6 +1,7 @@
 <?php
 $dbhosted_file = dirname(dirname(__DIR__)) . '/db/db_hosted.php';
 
+define('APP_NAME', 'events');
 require_once dirname(__DIR__, 2) . '/config/bootstrap.php';
 require_once 'api/auth.php';
 
