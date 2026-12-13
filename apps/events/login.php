@@ -8,12 +8,11 @@ require_once dirname(__DIR__, 2) . '/config/bootstrap.php';
 function safe_redirect_target(string $target): string
 {
     $target = trim($target);
-    if ($target === ''
+   if ($target === ''
         || str_contains($target, '//')
         || str_contains($target, '\\')
         || str_contains($target, ':')
-        || preg_match('/[\x00-\x1F]/', $target)
-        || $target[0] === '/') {
+        || preg_match('/[\x00-\x1F]/', $target)) {
         return 'index.php';
     }
     return $target;
