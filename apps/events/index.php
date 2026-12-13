@@ -13,6 +13,7 @@ if (!$currentUser) $viewMode = 'all';
 
 // ─── Fetch raw data based on mode ───────────────────────────────────
 if ($viewMode === 'mine') {
+    $pdo = db();
     $stmt = $pdo->prepare("
         SELECT * FROM vw_event_performers_watched_by_user
         WHERE username = ?
