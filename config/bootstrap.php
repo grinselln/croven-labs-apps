@@ -122,6 +122,11 @@ $bootSettings = [
     // Apps that need PHP sessions (login). The bootstrap starts the session
     // for these, so their pages must NOT call session_start() themselves.
     'session_apps'         => ['events'],
+
+    // Private session folder, created if missing. Relative to HOME (two levels
+    // above SITE_ROOT), so it is OUTSIDE public_html:
+    //   /home/ngrinsell/sessions/<app>/
+    'session_dir'          => 'sessions',
 ];
 
 // =============================================================================
@@ -277,6 +282,22 @@ if (in_array(APP_NAME, $bootSettings['session_apps'], true)
     && session_status() === PHP_SESSION_NONE) {
     $bootHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    // The host's default save path may be missing or unwritable, so use our own.
+    $bootSessDir = dirname(SITE_ROOT, 2) . '/' . $bootSettings['session_dir'] . '/' . APP_NAME;
+    if (!is_dir($bootSessDir)) {
+        @mkdir($bootSessDir, 0700, true);
+    }
+    if (is_dir($bootSessDir) && is_writable($bootSessDir)) {
+        session_save_path($bootSessDir);
+        ini_set('session.gc_probability', '1');   // host defaults may disable cleanup
+        ini_set('session.gc_divisor', '100');
+        ini_set('session.gc_maxlifetime', '86400');
+    } else {
+        error_log('[bootstrap:' . APP_NAME . '] session dir not writable: ' . $bootSessDir
+            . ' (falling back to PHP default: ' . session_save_path() . ')');
+    }
+    unset($bootSessDir);
+
     session_name(APP_NAME . '_sid');        // separate cookie per app
     session_set_cookie_params([
         'lifetime' => 0,
