@@ -1,6 +1,19 @@
 <?php
 /**
  * =============================================================================
+<<<<<<< HEAD
+ * FILE:      config/lineup/bootstrap.php          (COMPATIBILITY SHIM)
+ * DEPLOYED:  /home/ngrinsell/public_html/crovenlabs.com/config/lineup/bootstrap.php
+ *
+ * PURPOSE:   Lets existing lineup pages that still require THIS path keep
+ *            working. It only identifies the app and hands off to the shared
+ *            bootstrap at config/bootstrap.php. No logic lives here.
+ *
+ * RETIRE:    Once every lineup page starts with
+ *                define('APP_NAME', 'lineup');
+ *                require_once dirname(__DIR__, 3) . '/config/bootstrap.php';
+ *            delete this file.
+=======
  * FILE:     config/lineup/bootstrap.php
  * PURPOSE:  Single entry for startup. Every page in apps/lineup/public does
  *           ONE thing first:
@@ -10,10 +23,15 @@
  *           [BOOT-3] loads config (reads those values via getenv)
  *           [BOOT-4] sets error mode
  *           [BOOT-5] loads shared code
+>>>>>>> parent of f235223 (universal configs)
  * =============================================================================
  */
 declare(strict_types=1);
 
+<<<<<<< HEAD
+defined('APP_NAME') || define('APP_NAME', 'lineup');
+require_once dirname(__DIR__) . '/bootstrap.php';
+=======
 // [BOOT-1] Paths -------------------------------------------------------------
 define('CONFIG_DIR', __DIR__);                                    // .../crovenlabs.com/config/lineup
 define('APP_DIR',    CONFIG_DIR);                                 // kept for backward compatibility
@@ -95,3 +113,4 @@ foreach ($registryCandidates as $registryFile) {
     }
 }
 unset($registryCandidates, $registryFile);
+>>>>>>> parent of f235223 (universal configs)
