@@ -8,6 +8,7 @@
  *                      → updates the memories table, returns { success, memory }
  */
 
+define('APP_NAME', 'events');
 require_once dirname(__DIR__, 3) . '/config/bootstrap.php';
 require_once '../api/auth.php';
 
