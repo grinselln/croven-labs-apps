@@ -19,6 +19,7 @@ function modules_list(): array
         ['id' => 'example-a', 'title' => 'Module A', 'file' => 'example_a.php'],
         ['id' => 'example-b', 'title' => 'Module B', 'file' => 'example_b.php'],
         ['id' => 'Import', 'title' => 'Import', 'file' => 'import_lineup.php'],
+        ['id' => 'lineup', 'title' => 'Lineup', 'file' => 'lineup_view.php'],
     ];
 }
 
