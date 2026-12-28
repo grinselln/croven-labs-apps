@@ -49,7 +49,7 @@ if (empty($lvItem['id'])) {
   const $ = (c) => root.querySelector('.lv-' + c);
   const PEOPLE = ['Steven', 'Nicole', 'Sophia', 'Raen'];
   const PX = 2.2; // pixels per minute
-  let sets = [], days = [], stages = [], day, on = [], person = '', picked = null;
+  let sets = [], days = [], stages = [], day, on = [], person = '', picked = null, showPicks = false;
 
   const el = (tag, cls, text) => {
     const n = document.createElement(tag);
@@ -88,7 +88,8 @@ if (empty($lvItem['id'])) {
     const same = timed(s) ? sets.filter((o) => o.ID !== s.ID && o.day === s.day &&
       o.stage !== s.stage && timed(o) && start(o) < end(s) && start(s) < end(o)) : [];
     const lines = [s.performer, s.stage + ', ' + times(s),
-      PEOPLE.filter((p) => s[p]).map((p) => p + ': ' + s[p]).join(', ') || 'No picks yet'];
+      PEOPLE.filter((p) => s[p]).map((p) => p + ': ' + s[p]).join(', ') || (showPicks ? 'No picks yet' : '')]
+      .filter(Boolean);
     if (same.length) {
       lines.push('At the same time: ' + same.map((o) => o.performer + ' (' + o.stage + ')').join(', '));
     }
@@ -188,7 +189,8 @@ if (empty($lvItem['id'])) {
       sel.append(new Option('Everyone’s picks', ''),
         ...PEOPLE.map((p) => new Option(p + '’s picks', p)));
       sel.addEventListener('change', () => change(() => { person = sel.value; }));
-      sel.hidden = false;
+      showPicks = json.show_picks;
+      sel.hidden = !showPicks;
       status.hidden = true;
       draw();
     } catch (err) {

@@ -1,6 +1,7 @@
 <?php
 // Save as public/ajax/lineup_view.php
 require_once dirname(__DIR__, 4) . '/config/lineup/bootstrap.php';
+require_once CONFIG_DIR . '/lineup_view_repo.php';
 ini_set('display_errors', '0');
 ob_start();
 
@@ -25,11 +26,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     lv_json(['success' => false, 'message' => 'Method not allowed.'], 405);
 }
 
-// TODO: replace with the site's login, permission and CSRF checks.
-function lv_is_allowed(): bool { return false; }
-if (!lv_is_allowed()) {
-    lv_json(['success' => false, 'message' => 'Not allowed.'], 403);
-}
+// No login by the site owner's choice: the schedule and picks are public.
+function lv_can_see_picks(): bool { return true; }
 
 $action     = (string) ($_POST['action'] ?? '');
 $festivalId = (string) ($_POST['festival_id'] ?? '');
@@ -40,15 +38,9 @@ if ($action !== 'load') {
     lv_json(['success' => false, 'message' => 'Unknown action.'], 400);
 }
 
-$pdo = db(); // assumed to return a PDO
-$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-
-$stmt = $pdo->prepare(
-    'SELECT ID, day, stage, performer, start_Time, end_Time,
-            start_minutes, end_minutes, Steven, Nicole, Sophia, Raen
-       FROM vw_Lineups_transactions_detail_prefs
-      WHERE festival_ID = ?
-      ORDER BY day_ord, day, start_minutes, stage'
-);
-$stmt->execute([(int) $festivalId]);
-lv_json(['success' => true, 'sets' => $stmt->fetchAll(PDO::FETCH_ASSOC)]);
+$withPicks = lv_can_see_picks();
+lv_json([
+    'success'    => true,
+    'show_picks' => $withPicks,
+    'sets'       => lineup_view_sets((int) $festivalId, $withPicks),
+]);
